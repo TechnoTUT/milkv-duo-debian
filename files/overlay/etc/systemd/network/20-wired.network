@@ -1,0 +1,10 @@
+# Ethernet (via the Duo IO board or an RJ45 module), if present.
+[Match]
+Type=ether
+Name=!usb*
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=yes

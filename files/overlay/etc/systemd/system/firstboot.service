@@ -1,0 +1,12 @@
+[Unit]
+Description=Grow the root filesystem and create swap (first boot only)
+ConditionPathExists=!/var/lib/firstboot/done
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/firstboot
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+#!/bin/sh
+# First boot: grow the root partition to the end of the SD card, resize the
+# filesystem online and create the swap file.
+set -eu
+
+[ -f /etc/default/firstboot ] && . /etc/default/firstboot
+SWAPFILE_MB=${SWAPFILE_MB:-0}
+
+ROOTDEV=$(findmnt -n -o SOURCE /)                  # /dev/mmcblk0p2
+DISK=/dev/$(lsblk -n -o PKNAME "$ROOTDEV")         # /dev/mmcblk0
+PARTNUM=$(cat "/sys/class/block/$(basename "$ROOTDEV")/partition")
+
+echo "Growing $ROOTDEV to fill $DISK"
+echo ", +" | sfdisk --no-reread --no-tell-kernel -N "$PARTNUM" "$DISK" || true
+# Tell the kernel about the new size of the mounted partition.
+partx -u -n "$PARTNUM" "$DISK"
+resize2fs "$ROOTDEV"
+
+if [ "$SWAPFILE_MB" -gt 0 ] && [ ! -e /swapfile ]; then
+  echo "Creating ${SWAPFILE_MB}MB /swapfile"
+  fallocate -l "${SWAPFILE_MB}M" /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  # Lower priority than zram, so the SD card is used only when zram is full.
+  echo "/swapfile	none	swap	sw,pri=10	0	0" >> /etc/fstab
+  swapon -p 10 /swapfile
+fi
+
+mkdir -p /var/lib/firstboot
+touch /var/lib/firstboot/done

@@ -1,0 +1,77 @@
+#!/bin/sh
+# Brings up a USB network gadget (NCM or RNDIS) on the Milk-V Duo USB-C port.
+# usage: usb-gadget start|stop
+set -eu
+
+[ -f /etc/default/usb-gadget ] && . /etc/default/usb-gadget
+MODE=${USB_GADGET:-ncm}
+G=/sys/kernel/config/usb_gadget/duo
+
+mac() { # stable locally administered MAC from machine-id: mac <salt>
+  printf '%s%s' "$(cat /etc/machine-id)" "$1" | sha256sum |
+    sed -E 's/^(..)(..)(..)(..)(..).*/02:\1:\2:\3:\4:\5/'
+}
+
+stop() {
+  [ -d "$G" ] || return 0
+  echo "" > "$G/UDC" 2>/dev/null || true
+  rm -f "$G"/configs/c.1/*.usb0 "$G/os_desc/c.1" 2>/dev/null || true
+  rmdir "$G"/configs/c.1/strings/0x409 "$G"/configs/c.1 2>/dev/null || true
+  rmdir "$G"/functions/* "$G"/strings/0x409 "$G" 2>/dev/null || true
+}
+
+start() {
+  case "$MODE" in
+    ncm)   PID=0x100C; PRODUCT="Milk-V Duo NCM" ;;
+    rndis) PID=0x1009; PRODUCT="Milk-V Duo RNDIS" ;;
+    none)  exit 0 ;;
+    *)     echo "unknown USB_GADGET=$MODE" >&2; exit 1 ;;
+  esac
+
+  # Switch the CV1800B USB controller to device (gadget) mode.
+  [ -w /proc/cviusb/otg_role ] && echo device > /proc/cviusb/otg_role
+
+  mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+  stop
+  mkdir -p "$G"
+  cd "$G"
+  echo 0x3346 > idVendor
+  echo "$PID" > idProduct
+  echo 0x0100 > bcdDevice
+  echo 0x0200 > bcdUSB
+  mkdir -p strings/0x409
+  cut -c1-16 /etc/machine-id > strings/0x409/serialnumber
+  echo "Milk-V" > strings/0x409/manufacturer
+  echo "$PRODUCT" > strings/0x409/product
+
+  mkdir -p configs/c.1/strings/0x409
+  echo "$MODE" > configs/c.1/strings/0x409/configuration
+  echo 250 > configs/c.1/MaxPower
+
+  F="functions/$MODE.usb0"
+  mkdir -p "$F"
+  mac dev > "$F/dev_addr"
+  mac host > "$F/host_addr"
+
+  if [ "$MODE" = rndis ]; then
+    # Lets Windows load its built-in RNDIS driver without an .inf file.
+    echo 0xEF > bDeviceClass
+    echo 0x02 > bDeviceSubClass
+    echo 0x01 > bDeviceProtocol
+    echo 1 > os_desc/use
+    echo 0xcd > os_desc/b_vendor_code
+    echo MSFT100 > os_desc/qw_sign
+    echo RNDIS > "$F/os_desc/interface.rndis/compatible_id"
+    echo 5162001 > "$F/os_desc/interface.rndis/sub_compatible_id"
+    ln -s configs/c.1 os_desc/c.1
+  fi
+
+  ln -s "$F" configs/c.1/
+  ls /sys/class/udc | head -n1 > UDC
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop)  stop ;;
+  *) echo "usage: $0 start|stop" >&2; exit 1 ;;
+esac

@@ -1,0 +1,13 @@
+[Unit]
+Description=USB network gadget (NCM/RNDIS) on the USB-C port
+After=sys-kernel-config.mount systemd-machine-id-commit.service
+Before=systemd-networkd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/usb-gadget start
+ExecStop=/usr/local/sbin/usb-gadget stop
+
+[Install]
+WantedBy=multi-user.target
