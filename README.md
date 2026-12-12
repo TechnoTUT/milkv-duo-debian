@@ -99,7 +99,7 @@ works as well.
 
 ## Status LED
 
-The blue user LED (GPIO 440, the same pin as the vendor image) is driven by
+The user LED (GPIO 440, the same pin as the vendor image) is driven by
 `duo-led.service`. It starts very early, right after the kernel hands over to
 systemd, so it tells you how far the boot got:
 
