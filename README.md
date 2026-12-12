@@ -57,7 +57,7 @@ Edit `config.env` or set the variables in the environment.
 | `DEBIAN_SUITE` | `trixie` | Debian release |
 | `DEBIAN_MIRROR` | `http://deb.debian.org/debian` | Debian mirror |
 | `EXTRA_PACKAGES` | (empty) | extra Debian packages, space separated |
-| `USB_GADGET` | `ncm` | `ncm`, `rndis` (older Windows) or `none` |
+| `USB_GADGET` | `ncm` | `ncm` (Linux, macOS, Windows 11), `rndis` (Windows 10) or `none` |
 | `USB_NET_PREFIX` | `192.168.42` | USB network; the board is `.1` |
 | `LED_MODE` | `blink` | user LED: `blink`, `on` or `off` (see below) |
 | `SWAPFILE_MB` | `256` | swap file created at first boot, `0` for none |
@@ -116,10 +116,9 @@ on the board and run `systemctl restart duo-led`.
 - **No USB network device appears on the host**: connect UART0 (pin 16 TX,
   pin 17 RX, pin 18 GND, 3.3V, 115200 baud) and read the boot log. The first
   boot can take a few minutes.
-- **The board does not boot at all**: the default `ION_SIZE_MB=0` removes the
-  camera memory pool, which the vendor never tested. If the LED never blinks,
-  rebuild with the vendor value (`ION_SIZE_MB=26.8 ./build.sh sdk && ./build.sh rootfs`)
-  to rule this out.
+- **The device shows up on Windows 10 with a warning icon**: Windows 10 has no
+  built-in NCM driver. Build with `USB_GADGET=rndis`, or edit
+  `/etc/default/usb-gadget` on the SD card and set `USB_GADGET=rndis`.
 
 ## Repository layout
 
