@@ -61,7 +61,7 @@ mmdebstrap --mode=root --arch=riscv64 --variant=minbase \
 
 log "Copying overlay files"
 cp -a "$PROJECT/files/overlay/." "$ROOTFS/"
-chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/ssh/sshd_config.d" "$ROOTFS/etc/sysctl.d"
+chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/ssh/sshd_config.d" "$ROOTFS/etc/sysctl.d" "$ROOTFS/etc/modules-load.d"
 chmod 755 "$ROOTFS"/usr/local/sbin/*
 
 if [ -d "$SDK_OUT/ko" ]; then

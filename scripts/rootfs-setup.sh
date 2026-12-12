@@ -36,6 +36,8 @@ cat > /etc/hosts <<EOF
 EOF
 echo "root:${ROOTPW}" | chpasswd
 
+echo 'LANG=C.UTF-8' > /etc/default/locale
+
 # --- filesystems ---
 cat > /etc/fstab <<'EOF'
 # <file system>	<mount point>	<type>	<options>		<dump>	<pass>
