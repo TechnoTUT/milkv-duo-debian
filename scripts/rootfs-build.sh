@@ -37,7 +37,7 @@ fi
 # --- root filesystem ---------------------------------------------------------
 PACKAGES=(
   systemd-sysv udev kmod procps iproute2 iputils-ping
-  openssh-server ca-certificates sudo less nano
+  openssh-server ca-certificates sudo less nano fastfetch
   systemd-timesyncd systemd-zram-generator
   e2fsprogs fdisk util-linux
 )
