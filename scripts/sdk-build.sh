@@ -60,4 +60,6 @@ if [ -d "$OUTPUT_DIR/rootfs/mnt/system/ko" ]; then
   cp -r "$OUTPUT_DIR/rootfs/mnt/system/ko" "$SDK_OUT/ko"
 fi
 git -C "$SDK" rev-parse HEAD > "$SDK_OUT/sdk-commit"
+# The rootfs stage reads this, so a stale or mismatched SDK build is caught.
+echo "ION_SIZE_MB=$ION_SIZE_MB" > "$SDK_OUT/build-info"
 ls -l "$SDK_OUT"

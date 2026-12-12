@@ -17,6 +17,13 @@ for f in fip.bin boot.sd; do
   [ -f "$SDK_OUT/$f" ] || { echo "$SDK_OUT/$f missing: run the SDK stage first" >&2; exit 1; }
 done
 
+SDK_ION=$(sed -n 's/^ION_SIZE_MB=//p' "$SDK_OUT/build-info" 2>/dev/null || true)
+if [ "$SDK_ION" != "$ION_SIZE_MB" ]; then
+  echo "work/sdk-out was built with ION_SIZE_MB='${SDK_ION:-unknown}', but ION_SIZE_MB='$ION_SIZE_MB' is requested." >&2
+  echo "Run './build.sh sdk' with the same value first." >&2
+  exit 1
+fi
+
 # --- riscv64 emulation -----------------------------------------------------
 # Linux 6.7+ gives each user namespace its own binfmt_misc, so this also works
 # in rootless podman and does not change the host. The F flag makes the kernel
@@ -83,7 +90,7 @@ rm -f "$ROOTFS/tmp/rootfs-setup.sh"
   echo "Debian $DEBIAN_SUITE riscv64 for Milk-V Duo (64MB)"
   echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "duo-buildroot-sdk: $(cat "$SDK_OUT/sdk-commit" 2>/dev/null || echo unknown)"
-  echo "ION_SIZE_MB: $ION_SIZE_MB"
+  echo "ION_SIZE_MB: $SDK_ION"
 } > "$ROOTFS/etc/milkv-image-info"
 
 # --- SD card image -----------------------------------------------------------
