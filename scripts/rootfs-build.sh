@@ -75,7 +75,7 @@ env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin \
   DEBIAN_SUITE="$DEBIAN_SUITE" DEBIAN_MIRROR="$DEBIAN_MIRROR" \
   IMAGE_HOSTNAME="$IMAGE_HOSTNAME" ROOTPW="$ROOTPW" \
   USB_GADGET="$USB_GADGET" USB_NET_PREFIX="$USB_NET_PREFIX" \
-  SWAPFILE_MB="$SWAPFILE_MB" \
+  SWAPFILE_MB="$SWAPFILE_MB" LED_MODE="$LED_MODE" \
   chroot "$ROOTFS" /bin/bash /tmp/rootfs-setup.sh
 rm -f "$ROOTFS/tmp/rootfs-setup.sh"
 

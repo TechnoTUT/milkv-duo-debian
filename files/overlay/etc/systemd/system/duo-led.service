@@ -1,0 +1,15 @@
+[Unit]
+Description=Status LED (boot indicator)
+# Start as early as possible, so a blinking LED shows that the kernel and
+# systemd are up even when later services fail.
+DefaultDependencies=no
+After=sysinit.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+ExecStart=/usr/local/sbin/duo-led
+RemainAfterExit=no
+
+[Install]
+WantedBy=sysinit.target

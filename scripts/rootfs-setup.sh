@@ -74,6 +74,11 @@ cat > /etc/default/usb-gadget <<EOF
 USB_GADGET=${USB_GADGET}
 EOF
 
+cat > /etc/default/duo-led <<EOF
+# User LED (GPIO 440): blink, on or off
+LED_MODE=${LED_MODE}
+EOF
+
 # --- first boot: grow the root partition and create the swap file ---
 cat > /etc/default/firstboot <<EOF
 SWAPFILE_MB=${SWAPFILE_MB}
@@ -81,7 +86,7 @@ EOF
 
 # --- services ---
 systemctl enable systemd-networkd.service systemd-timesyncd.service \
-  ssh.service ssh-hostkeys.service usb-gadget.service firstboot.service
+  ssh.service ssh-hostkeys.service usb-gadget.service firstboot.service duo-led.service
 # Not useful on a 64MB board, or need units this image does not have.
 for unit in apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
             e2scrub_reap.service fstrim.timer dpkg-db-backup.timer \
