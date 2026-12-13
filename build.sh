@@ -4,6 +4,8 @@
 #   ./build.sh          SDK stage + rootfs stage
 #   ./build.sh sdk      only the SDK stage (bootloader + kernel)
 #   ./build.sh rootfs   only the rootfs stage (reuses work/sdk-out)
+#   ./build.sh kernel   mainline 6.12 kernel (work/linux) -> work/kernel-out
+#   KERNEL=mainline ./build.sh rootfs   pack an image with that kernel
 #
 # Works with rootless podman (Linux 6.7+) or Docker.
 set -euo pipefail
@@ -26,7 +28,7 @@ fi
 # :Z relabels the bind mount for SELinux hosts; ignored elsewhere.
 VOLUME=(-v "$PROJECT:/project:Z")
 # Pass config.env overrides from the environment into the containers.
-ENV_ARGS=()
+ENV_ARGS=(-e "KERNEL=${KERNEL:-vendor}")
 for v in $(grep -oE '^[A-Z_]+=' config.env | tr -d =); do
   ENV_ARGS+=(-e "$v=${!v}")
 done
@@ -48,11 +50,19 @@ stage_rootfs() {
     bash /project/scripts/rootfs-build.sh
 }
 
+stage_kernel() {
+  echo "==> kernel stage"
+  "$ENGINE" build -t milkv-duo-kernel -f docker/kernel.Dockerfile docker
+  "$ENGINE" run --rm "${VOLUME[@]}" "${ENV_ARGS[@]}" milkv-duo-kernel \
+    bash /project/scripts/kernel-build.sh
+}
+
 case "${1:-all}" in
   sdk)    stage_sdk ;;
+  kernel) stage_kernel ;;
   rootfs) stage_rootfs ;;
   all)    stage_sdk; stage_rootfs ;;
-  *)      echo "usage: $0 [all|sdk|rootfs]" >&2; exit 1 ;;
+  *)      echo "usage: $0 [all|sdk|kernel|rootfs]" >&2; exit 1 ;;
 esac
 
 ls -lh out/
