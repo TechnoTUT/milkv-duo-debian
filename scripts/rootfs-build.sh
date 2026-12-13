@@ -13,9 +13,19 @@ OUT="$PROJECT/out"
 
 log() { printf '\e[1;94m==> %s\e[0m\n' "$*"; }
 
-for f in fip.bin boot.sd; do
-  [ -f "$SDK_OUT/$f" ] || { echo "$SDK_OUT/$f missing: run the SDK stage first" >&2; exit 1; }
-done
+# KERNEL=vendor (default): fip.bin + boot.sd from the SDK stage.
+# KERNEL=mainline: fip.bin from the SDK stage, boot.sd and modules from
+# the kernel stage (work/kernel-out).
+KERNEL=${KERNEL:-vendor}
+KERNEL_OUT="$PROJECT/work/kernel-out"
+case "$KERNEL" in
+  vendor)   BOOT_SD="$SDK_OUT/boot.sd" ;;
+  mainline) BOOT_SD="$KERNEL_OUT/boot.sd" ;;
+  *) echo "KERNEL must be vendor or mainline" >&2; exit 1 ;;
+esac
+
+[ -f "$SDK_OUT/fip.bin" ] || { echo "$SDK_OUT/fip.bin missing: run the SDK stage first" >&2; exit 1; }
+[ -f "$BOOT_SD" ] || { echo "$BOOT_SD missing: run the $( [ "$KERNEL" = vendor ] && echo SDK || echo kernel ) stage first" >&2; exit 1; }
 
 SDK_ION=$(sed -n 's/^ION_SIZE_MB=//p' "$SDK_OUT/build-info" 2>/dev/null || true)
 if [ "$SDK_ION" != "$ION_SIZE_MB" ]; then
@@ -71,7 +81,11 @@ cp -a "$PROJECT/files/overlay/." "$ROOTFS/"
 chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/ssh/sshd_config.d" "$ROOTFS/etc/sysctl.d" "$ROOTFS/etc/modules-load.d"
 chmod 755 "$ROOTFS"/usr/local/sbin/*
 
-if [ -d "$SDK_OUT/ko" ]; then
+if [ "$KERNEL" = mainline ]; then
+  # /lib is a symlink to /usr/lib on trixie.
+  mkdir -p "$ROOTFS/usr/lib"
+  cp -a "$KERNEL_OUT/modules/lib/modules" "$ROOTFS/usr/lib/modules"
+elif [ -d "$SDK_OUT/ko" ]; then
   mkdir -p "$ROOTFS/mnt/system"
   cp -r "$SDK_OUT/ko" "$ROOTFS/mnt/system/ko"
 fi
@@ -91,12 +105,15 @@ rm -f "$ROOTFS/tmp/rootfs-setup.sh"
   echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "duo-buildroot-sdk: $(cat "$SDK_OUT/sdk-commit" 2>/dev/null || echo unknown)"
   echo "ION_SIZE_MB: $SDK_ION"
+  echo "kernel: $KERNEL $(cat "$KERNEL_OUT/kernel-release" 2>/dev/null || true)"
 } > "$ROOTFS/etc/milkv-image-info"
 
 # --- SD card image -----------------------------------------------------------
-IMAGE_NAME="milkv-duo-debian-${DEBIAN_SUITE}-$(date +%Y%m%d).img"
+SUFFIX=; [ "$KERNEL" = mainline ] && SUFFIX=-mainline
+IMAGE_NAME="milkv-duo-debian-${DEBIAN_SUITE}${SUFFIX}-$(date +%Y%m%d).img"
 mkdir -p "$BUILD/input"
-cp "$SDK_OUT/fip.bin" "$SDK_OUT/boot.sd" "$BUILD/input/"
+cp "$SDK_OUT/fip.bin" "$BUILD/input/"
+cp "$BOOT_SD" "$BUILD/input/boot.sd"
 
 # The vendor 5.10 kernel cannot mount ext4 with orphan_file, which
 # e2fsprogs 1.47 enables by default.

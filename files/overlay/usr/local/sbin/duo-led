@@ -1,13 +1,32 @@
 #!/bin/sh
-# Drives the user LED of the Milk-V Duo (GPIO 440, same pin as the vendor image).
+# Drives the user LED of the Milk-V Duo.
 # Mode comes from /etc/default/duo-led:  LED_MODE=blink | on | off
 #   blink  0.5s on / 0.5s off, like the vendor image (default)
 #   on     steady on
 #   off    LED stays off
+# Vendor kernel: the LED is GPIO 440 through sysfs.
+# Mainline kernel: the LED is a gpio-leds device (it heartbeats from early
+# boot on its own; this service changes it to the pattern above).
 set -eu
 
 [ -f /etc/default/duo-led ] && . /etc/default/duo-led
 MODE=${LED_MODE:-blink}
+
+LED=$(ls -d /sys/class/leds/* 2>/dev/null | head -n 1 || true)
+if [ -n "$LED" ]; then
+  case "$MODE" in
+    blink)
+      echo timer > "$LED/trigger"
+      echo 500 > "$LED/delay_on"; echo 500 > "$LED/delay_off" ;;
+    on)  echo none > "$LED/trigger"; cat "$LED/max_brightness" > "$LED/brightness" ;;
+    off) echo none > "$LED/trigger"; echo 0 > "$LED/brightness" ;;
+    *)   echo "unknown LED_MODE=$MODE" >&2; exit 1 ;;
+  esac
+  # Nothing to keep running; the kernel does the blinking.
+  trap 'echo none > "$LED/trigger"; echo 0 > "$LED/brightness"; exit 0' TERM INT
+  while :; do sleep 3600 & wait $!; done
+fi
+
 PIN=440
 GPIO=/sys/class/gpio/gpio$PIN
 
