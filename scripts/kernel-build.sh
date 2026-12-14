@@ -25,12 +25,20 @@ for p in "$PROJECT"/kernel/patches/*.patch; do
   git apply -C1 "$p" || { echo "patch failed: $p" >&2; exit 1; }
 done
 
+if [ "${DEBUG_BEACON:-0}" = 1 ]; then
+  log "Applying debug patches (LED beacon)"
+  for p in "$PROJECT"/kernel/debug/*.patch; do
+    git apply -C1 "$p" || { echo "patch failed: $p" >&2; exit 1; }
+  done
+fi
+
 log "Configuring"
 make defconfig
 scripts/kconfig/merge_config.sh -m .config "$PROJECT/kernel/mainline.config" >/dev/null
+[ "${DEBUG_BEACON:-0}" = 1 ] && scripts/kconfig/merge_config.sh -m .config "$PROJECT/kernel/debug/debug.config" >/dev/null
 make olddefconfig
 for o in ARCH_SOPHGO CLK_SOPHGO_CV1800 PINCTRL_SOPHGO_CV1800B LEDS_TRIGGER_HEARTBEAT \
-         LEDS_GPIO GPIO_DWAPB MMC_SDHCI_OF_DWCMSHC SERIAL_8250_DW RESET_SIMPLE CGROUPS; do
+         LEDS_GPIO GPIO_DWAPB MMC_SDHCI_OF_DWCMSHC SERIAL_8250_DW RESET_SIMPLE CGROUPS ZRAM_BACKEND_LZ4 PHY_SOPHGO_CV1800_USB2 USB_DWC2 USB_CONFIGFS_NCM; do
   grep -q "^CONFIG_$o=y" .config || { echo "CONFIG_$o is not enabled" >&2; exit 1; }
 done
 
@@ -42,13 +50,16 @@ make modules_install INSTALL_MOD_PATH="$OUT/modules" INSTALL_MOD_STRIP=1 >/dev/n
 cp .config "$OUT/config"
 KREL=$(make -s kernelrelease)
 
+SIZE=$(stat -c %s arch/riscv/boot/Image)
+echo "Image: $SIZE bytes"
+# 0x81400000 - 0x80200000: U-Boot would overwrite its own FIT.
+[ "$SIZE" -lt 18874368 ] || { echo "Image is $SIZE bytes, must be below 18874368" >&2; exit 1; }
+
 log "Packing boot.sd (kernel $KREL)"
-gzip -9 -c arch/riscv/boot/Image > "$OUT/fit/Image.gz"
+# The SDK U-Boot has no gzip support (only lzma, like the vendor boot.sd).
+xz --format=lzma -9 -c arch/riscv/boot/Image > "$OUT/fit/Image.lzma"
 cp arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dtb "$OUT/fit/duo.dtb"
 # Names match what the SDK's U-Boot asks for: bootm boot.sd#config-<board>.
-# arch stays "arm64" like the vendor image (its bootm accepts it on riscv).
-# Load at 32MB: the 22MB Image must not overlap boot.sd itself, which U-Boot
-# reads to 0x81400000 (CVIMMAP_UIMAG_ADDR) and decompresses from.
 cat > "$OUT/fit/boot.its" <<ITS
 /dts-v1/;
 / {
@@ -57,20 +68,20 @@ cat > "$OUT/fit/boot.its" <<ITS
 	images {
 		kernel-1 {
 			description = "mainline kernel";
-			data = /incbin/("./Image.gz");
+			data = /incbin/("./Image.lzma");
 			type = "kernel";
-			arch = "arm64";
+			arch = "riscv";
 			os = "linux";
-			compression = "gzip";
-			load = <0x0 0x82000000>;
-			entry = <0x0 0x82000000>;
+			compression = "lzma";
+			load = <0x0 0x80200000>;
+			entry = <0x0 0x80200000>;
 			hash-2 { algo = "crc32"; };
 		};
 		fdt-cv1800b_milkv_duo_sd {
 			description = "cv1800b_milkv_duo_sd";
 			data = /incbin/("./duo.dtb");
 			type = "flat_dt";
-			arch = "arm64";
+			arch = "riscv";
 			compression = "none";
 			hash-1 { algo = "crc32"; };
 		};
@@ -87,5 +98,6 @@ cat > "$OUT/fit/boot.its" <<ITS
 ITS
 (cd "$OUT/fit" && mkimage -f boot.its "$OUT/boot.sd" >/dev/null)
 echo "$KREL" > "$OUT/kernel-release"
+[ "${DEBUG_BEACON:-0}" = 1 ] && touch "$OUT/debug-beacon"
 ls -l "$OUT/boot.sd"
 log "Kernel $KREL done: work/kernel-out/boot.sd"
