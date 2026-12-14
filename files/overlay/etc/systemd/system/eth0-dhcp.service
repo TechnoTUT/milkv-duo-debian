@@ -1,0 +1,12 @@
+[Unit]
+Description=DHCP client on eth0 (if an Ethernet jack is attached)
+After=systemd-modules-load.service
+
+[Service]
+# eth0 exists only when the MAC driver found the PHY; without a jack this
+# service just ends. -S logs to the journal; the lease is renewed while it runs.
+ExecStart=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do [ -d /sys/class/net/eth0 ] && exec /usr/bin/busybox udhcpc -i eth0 -f -S -s /usr/share/udhcpc/default.script; sleep 1; done; exit 0'
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
