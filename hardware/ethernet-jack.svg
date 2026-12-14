@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 480" width="980" height="480" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>Milk-V Duo (64MB) Ethernet with the Akizuki AE-pulse-DIP and RJLD-260YC1</title>
+  <desc>Duo pads 44, 45, 41 and 42 go through 5.1 ohm resistors to RD+, RD-, TD+ and TD- of the DIP conversion board. Pad 43 and the board GND are the common ground. The center taps stay open.</desc>
+  <defs><marker id="dot" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="#222"/></marker></defs>
+  <rect width="980" height="480" fill="#fff"/>
+  <text x="490" y="30" text-anchor="middle" font-size="20" font-weight="bold">Duo (64MB) Ethernet: built-in PHY to an RJ45 with transformer</text>
+
+  <!-- Duo pads (rows are ordered to match CN1) -->
+  <rect x="30" y="60" width="230" height="260" rx="8" fill="#eef4ff" stroke="#345"/>
+  <text x="145" y="86" text-anchor="middle" font-weight="bold">Milk-V Duo (CV1800B)</text>
+  <text x="145" y="104" text-anchor="middle" font-size="12" fill="#555">Ethernet pads 41 to 45 (J8)</text>
+  <g font-size="13">
+    <text x="48" y="190">pad 44  RX+  (EPHY_RXP)</text>
+    <text x="48" y="210">pad 45  RX-  (EPHY_RXN)</text>
+    <text x="48" y="230">pad 41  TX+  (EPHY_TXP)</text>
+    <text x="48" y="250">pad 42  TX-  (EPHY_TXN)</text>
+    <text x="48" y="290">pad 43  GND</text>
+  </g>
+
+  <!-- Wires with 5.1 ohm resistors -->
+  <g stroke="#222" stroke-width="2" fill="none">
+    <polyline points="260,185 380,185" marker-start="url(#dot)"/><polyline points="430,185 640,185" marker-end="url(#dot)"/>
+    <polyline points="260,205 380,205" marker-start="url(#dot)"/><polyline points="430,205 640,205" marker-end="url(#dot)"/>
+    <polyline points="260,225 380,225" marker-start="url(#dot)"/><polyline points="430,225 640,225" marker-end="url(#dot)"/>
+    <polyline points="260,245 380,245" marker-start="url(#dot)"/><polyline points="430,245 640,245" marker-end="url(#dot)"/>
+  </g>
+  <g fill="#fff" stroke="#222">
+    <rect x="380" y="178" width="50" height="14"/><rect x="380" y="198" width="50" height="14"/>
+    <rect x="380" y="218" width="50" height="14"/><rect x="380" y="238" width="50" height="14"/>
+  </g>
+  <text x="405" y="170" text-anchor="middle" font-size="12" fill="#333">5.1 ohm x 4</text>
+
+  <!-- Optional TVS -->
+  <g font-size="11" fill="#555">
+    <rect x="470" y="150" width="130" height="28" rx="5" fill="#fff" stroke="#999" stroke-dasharray="4 3"/>
+    <text x="535" y="168" text-anchor="middle">optional TVS: RD+ to RD-</text>
+    <rect x="470" y="262" width="130" height="28" rx="5" fill="#fff" stroke="#999" stroke-dasharray="4 3"/>
+    <text x="535" y="280" text-anchor="middle">optional TVS: TD+ to TD-</text>
+  </g>
+
+  <!-- Ground symbols (one common ground) -->
+  <g stroke="#222" stroke-width="2" fill="none">
+    <polyline points="260,285 290,285" marker-start="url(#dot)"/>
+    <polyline points="290,285 290,300"/><polyline points="276,300 304,300"/><polyline points="281,306 299,306"/><polyline points="286,312 294,312"/>
+    <polyline points="905,225 940,225"/><polyline points="905,245 940,245"/><polyline points="940,225 940,340"/>
+    <polyline points="926,340 954,340"/><polyline points="931,346 949,346"/><polyline points="936,352 944,352"/>
+  </g>
+  <text x="310" y="310" font-size="11" fill="#555">common ground</text>
+  <text x="940" y="368" text-anchor="middle" font-size="11" fill="#555">common ground</text>
+
+  <!-- AE-pulse-DIP -->
+  <rect x="640" y="70" width="270" height="250" rx="8" fill="#fff7e6" stroke="#543"/>
+  <text x="775" y="94" text-anchor="middle" font-weight="bold">AE-pulse-DIP + RJLD-260YC1</text>
+  <text x="775" y="112" text-anchor="middle" font-size="12" fill="#555">transformer, termination and LEDs in the jack</text>
+  <text x="655" y="140" font-size="12" font-weight="bold">CN1</text>
+  <g font-size="13">
+    <text x="650" y="190">6  RD+</text>
+    <text x="650" y="210">5  RD-</text>
+    <text x="650" y="230">4  TD+</text>
+    <text x="650" y="250">3  TD-</text>
+    <text x="650" y="270" fill="#999">2  GREEN-A</text>
+    <text x="650" y="290" fill="#999">1  GREEN-C</text>
+  </g>
+  <text x="775" y="140" font-size="12" font-weight="bold">CN2</text>
+  <g font-size="13">
+    <text x="770" y="190">6  RD-TCT  (open)</text>
+    <text x="770" y="210">5  TD-TCT  (open)</text>
+    <text x="770" y="230">4  GND</text>
+    <text x="770" y="250">3  GND</text>
+    <text x="770" y="270" fill="#999">2  YELLOW-A</text>
+    <text x="770" y="290" fill="#999">1  YELLOW-C</text>
+  </g>
+    <text x="775" y="310" text-anchor="middle" font-size="11" fill="#555">grey: LED pins, not needed for the link</text>
+
+  <rect x="30" y="370" width="920" height="90" rx="6" fill="#f8f8f8" stroke="#bbb"/>
+  <text x="46" y="392" font-weight="bold">Notes</text>
+  <text x="46" y="410" font-size="12">1. Pad names and numbers are from the Milk-V Duo datasheet v1.2 (41 TX+, 42 TX-, 43 GND, 44 RX+, 45 RX-). The pin order of CN1 and CN2 is from the Akizuki datasheet.</text>
+  <text x="46" y="427" font-size="12">2. Keep each pair (TX, RX) short and of equal length. 5.1 ohm follows the reference design in the Duo datasheet; the Duo IO board uses 2.2 ohm.</text>
+  <text x="46" y="444" font-size="12">3. The center taps (RD-TCT, TD-TCT) stay open, as in the datasheet reference design where the optional 0.1 uF parts are not fitted.</text>
+</svg>

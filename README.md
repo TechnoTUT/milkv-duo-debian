@@ -23,7 +23,7 @@ which targets the Duo 256M, adapted for the 64MB board.
 | Network | `usb0` has a fixed address and busybox `udhcpd` hands out addresses, instead of systemd-networkd. |
 | Kernel | Mainline 6.12 with FLATMEM (SPARSEMEM reserves 16MB that is never returned), no relocation, no VT or netfilter, and the Image kept under 18MB so the FIT does not overwrite itself. `kernel/mainline.config` lists the options. |
 | USB | dwc2 in peripheral mode with the controller's internal DMA (slave mode stalls the IN endpoints and floods interrupts), and the CV1800 USB PHY driver backported from 6.18. |
-| Network | The Duo has no Ethernet jack, so the USB-C port works as a USB network adapter (NCM by default). The board is `192.168.42.1` and gives the host an address by DHCP. |
+| Network | The Duo has no Ethernet jack, so the USB-C port works as a USB network adapter (NCM by default). The board is `192.168.42.1` and gives the host an address by DHCP. The chip's Ethernet PHY is on solder pads: with a jack attached, `eth0` gets an address by DHCP (see [docs/ethernet.md](docs/ethernet.md); not yet tested on hardware). |
 
 ## Requirements
 
@@ -104,7 +104,7 @@ works as well.
    `Password:` prompt and type the password then.
 
 5. Change the root password. Internet access needs a network connection:
-   Ethernet through the IO board, or sharing the host's connection to the USB
+   Ethernet (a jack on the Duo's Ethernet pads, see [docs/ethernet.md](docs/ethernet.md)), or sharing the host's connection to the USB
    interface (`sudo ./scripts/share-internet.sh on`, undo with `off`). Then set
    up apt:
 
@@ -167,8 +167,8 @@ files/overlay/           files copied into the root filesystem
 - The mainline kernel has no driver for the camera, TPU or other multimedia
   blocks, and does not use the small core (it runs the vendor RTOS in its
   own reserved memory). Debian kernel packages do not boot on this board.
-- The mainline kernel is built for one CPU (`# SMP`) and has no Ethernet
-  driver: the 64MB board has no Ethernet.
+- The mainline kernel is built for one CPU (`# SMP`). Ethernet is built as
+  modules for a jack on the Duo's Ethernet pads; this is untested on hardware.
 - The rootfs is formatted without the ext4 `orphan_file` feature, which the
   vendor 5.10 kernel does not support.
 - The slimmed-down root filesystem (no udev, dropbear, udhcpd) was tested with
