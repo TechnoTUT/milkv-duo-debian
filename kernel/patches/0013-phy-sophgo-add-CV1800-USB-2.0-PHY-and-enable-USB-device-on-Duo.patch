@@ -1,0 +1,369 @@
+diff --git a/Documentation/devicetree/bindings/phy/sophgo,cv1800b-usb2-phy.yaml b/Documentation/devicetree/bindings/phy/sophgo,cv1800b-usb2-phy.yaml
+new file mode 100644
+index 000000000..3d6694392
+--- /dev/null
++++ b/Documentation/devicetree/bindings/phy/sophgo,cv1800b-usb2-phy.yaml
+@@ -0,0 +1,58 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/phy/sophgo,cv1800b-usb2-phy.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Sophgo CV18XX/SG200X USB 2.0 PHY
++
++maintainers:
++  - Inochi Amaoto <inochiama@gmail.com>
++
++properties:
++  compatible:
++    const: sophgo,cv1800b-usb2-phy
++
++  reg:
++    maxItems: 1
++
++  "#phy-cells":
++    const: 0
++
++  clocks:
++    minItems: 3
++    items:
++      - description: PHY app clock
++      - description: PHY stb clock
++      - description: PHY lpm clock
++      - description: USB APB bus clock
++
++  clock-names:
++    minItems: 3
++    items:
++      - const: app
++      - const: stb
++      - const: lpm
++      - const: apb
++
++  resets:
++    maxItems: 1
++
++required:
++  - compatible
++  - "#phy-cells"
++  - clocks
++  - clock-names
++
++additionalProperties: false
++
++examples:
++  - |
++    phy@48 {
++      compatible = "sophgo,cv1800b-usb2-phy";
++      reg = <0x48 0x4>;
++      #phy-cells = <0>;
++      clocks = <&clk 93>, <&clk 94>, <&clk 95>;
++      clock-names = "app", "stb", "lpm";
++      resets = <&rst 58>;
++    };
+diff --git a/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts b/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts
+index fd9531fc5..5c7e4c052 100644
+--- a/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts
++++ b/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts
+@@ -68,6 +68,11 @@ &uart0 {
+ 	status = "okay";
+ };
+ 
++&usb {
++	dr_mode = "peripheral";
++	status = "okay";
++};
++
+ &watchdog0 {
+ 	status = "okay";
+ };
+diff --git a/arch/riscv/boot/dts/sophgo/cv18xx.dtsi b/arch/riscv/boot/dts/sophgo/cv18xx.dtsi
+index 1854aebd5..bb991c45e 100644
+--- a/arch/riscv/boot/dts/sophgo/cv18xx.dtsi
++++ b/arch/riscv/boot/dts/sophgo/cv18xx.dtsi
+@@ -66,6 +66,35 @@ topctrl: syscon@3000000 {
+ 			compatible = "sophgo,cv1800-top-syscon",
+ 				     "syscon", "simple-mfd";
+ 			reg = <0x03000000 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0 0x03000000 0x1000>;
++
++			usbphy: phy@48 {
++				compatible = "sophgo,cv1800b-usb2-phy";
++				reg = <0x48 0x4>;
++				#phy-cells = <0>;
++				clocks = <&clk CLK_USB_125M>,
++					 <&clk CLK_USB_33K>,
++					 <&clk CLK_USB_12M>,
++					 <&clk CLK_APB_USB>;
++				clock-names = "app", "stb", "lpm", "apb";
++			};
++		};
++
++		usb: usb@4340000 {
++			compatible = "sophgo,cv1800-usb";
++			reg = <0x04340000 0x10000>;
++			interrupts = <30 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&clk CLK_AXI4_USB>;
++			clock-names = "otg";
++			phys = <&usbphy>;
++			phy-names = "usb2-phy";
++			g-rx-fifo-size = <536>;
++			g-np-tx-fifo-size = <32>;
++			g-tx-fifo-size = <768 512 512 384 128 128>;
++			g-use-dma;
++			status = "disabled";
+ 		};
+ 
+ 		gpio0: gpio@3020000 {
+diff --git a/drivers/phy/Kconfig b/drivers/phy/Kconfig
+index f73abff41..269d61090 100644
+--- a/drivers/phy/Kconfig
++++ b/drivers/phy/Kconfig
+@@ -101,6 +101,7 @@ source "drivers/phy/ralink/Kconfig"
+ source "drivers/phy/realtek/Kconfig"
+ source "drivers/phy/renesas/Kconfig"
+ source "drivers/phy/rockchip/Kconfig"
++source "drivers/phy/sophgo/Kconfig"
+ source "drivers/phy/samsung/Kconfig"
+ source "drivers/phy/socionext/Kconfig"
+ source "drivers/phy/st/Kconfig"
+diff --git a/drivers/phy/Makefile b/drivers/phy/Makefile
+index ebc399560..2bcd38f25 100644
+--- a/drivers/phy/Makefile
++++ b/drivers/phy/Makefile
+@@ -31,6 +31,7 @@ obj-y					+= allwinner/	\
+ 					   realtek/	\
+ 					   renesas/	\
+ 					   rockchip/	\
++					   sophgo/		\
+ 					   samsung/	\
+ 					   socionext/	\
+ 					   st/		\
+diff --git a/drivers/phy/sophgo/Kconfig b/drivers/phy/sophgo/Kconfig
+new file mode 100644
+index 000000000..2c943bbe1
+--- /dev/null
++++ b/drivers/phy/sophgo/Kconfig
+@@ -0,0 +1,19 @@
++# SPDX-License-Identifier: GPL-2.0-only
++#
++# Phy drivers for Sophgo platforms
++#
++
++if ARCH_SOPHGO || COMPILE_TEST
++
++config PHY_SOPHGO_CV1800_USB2
++	tristate "Sophgo CV18XX/SG200X USB 2.0 PHY support"
++	depends on MFD_SYSCON
++	depends on USB_SUPPORT
++	select GENERIC_PHY
++	help
++	  Enable this to support the USB 2.0 PHY used with
++	  the DWC2 USB controller in Sophgo CV18XX/SG200X
++	  series SoC.
++	  If unsure, say N.
++
++endif # ARCH_SOPHGO || COMPILE_TEST
+diff --git a/drivers/phy/sophgo/Makefile b/drivers/phy/sophgo/Makefile
+new file mode 100644
+index 000000000..318060661
+--- /dev/null
++++ b/drivers/phy/sophgo/Makefile
+@@ -0,0 +1,2 @@
++# SPDX-License-Identifier: GPL-2.0
++obj-$(CONFIG_PHY_SOPHGO_CV1800_USB2)	+= phy-cv1800-usb2.o
+diff --git a/drivers/phy/sophgo/phy-cv1800-usb2.c b/drivers/phy/sophgo/phy-cv1800-usb2.c
+new file mode 100644
+index 000000000..e69b3eb2b
+--- /dev/null
++++ b/drivers/phy/sophgo/phy-cv1800-usb2.c
+@@ -0,0 +1,186 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Copyright (C) 2025 Inochi Amaoto <inochiama@outlook.com>
++ */
++
++#include <linux/clk.h>
++#include <linux/bitfield.h>
++#include <linux/debugfs.h>
++#include <linux/kernel.h>
++#include <linux/mfd/syscon.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/of_address.h>
++#include <linux/of_gpio.h>
++#include <linux/platform_device.h>
++#include <linux/phy/phy.h>
++#include <linux/regmap.h>
++#include <linux/spinlock.h>
++
++#define REG_USB_PHY_CTRL		0x048
++
++#define PHY_VBUS_POWER_EN		BIT(0)
++#define PHY_VBUS_POWER			BIT(1)
++#define PHY_ID_OVERWRITE_EN		BIT(6)
++#define PHY_ID_OVERWRITE_MODE		BIT(7)
++#define PHY_ID_OVERWRITE_MODE_HOST	FIELD_PREP(BIT(7), 0)
++#define PHY_ID_OVERWRITE_MODE_DEVICE	FIELD_PREP(BIT(7), 1)
++
++#define PHY_APP_CLK_RATE		125000000
++#define PHY_LPM_CLK_RATE		12000000
++#define PHY_STB_CLK_RATE		333334
++
++struct cv1800_usb_phy {
++	struct phy	*phy;
++	struct regmap	*syscon;
++	spinlock_t	lock;
++	struct clk	*usb_apb_clk;
++	struct clk	*usb_app_clk;
++	struct clk	*usb_lpm_clk;
++	struct clk	*usb_stb_clk;
++	bool		support_otg;
++};
++
++static int cv1800_usb_phy_set_mode(struct phy *_phy,
++				   enum phy_mode mode, int submode)
++{
++	struct cv1800_usb_phy *phy = phy_get_drvdata(_phy);
++	unsigned int regval = 0;
++	int ret;
++
++	dev_info(&phy->phy->dev, "set mode %d", (int)mode);
++
++	switch (mode) {
++	case PHY_MODE_USB_DEVICE:
++		regval = PHY_ID_OVERWRITE_EN | PHY_ID_OVERWRITE_MODE_DEVICE;
++		regmap_clear_bits(phy->syscon, REG_USB_PHY_CTRL, PHY_VBUS_POWER);
++		break;
++	case PHY_MODE_USB_HOST:
++		regval = PHY_ID_OVERWRITE_EN | PHY_ID_OVERWRITE_MODE_HOST;
++		regmap_set_bits(phy->syscon, REG_USB_PHY_CTRL, PHY_VBUS_POWER);
++		break;
++	case PHY_MODE_USB_OTG:
++		if (!phy->support_otg)
++			return 0;
++
++		ret = regmap_read(phy->syscon, REG_USB_PHY_CTRL, &regval);
++		if (ret)
++			return ret;
++
++		regval = FIELD_GET(PHY_ID_OVERWRITE_MODE, regval);
++		break;
++	default:
++		return -EINVAL;
++	}
++
++	return regmap_update_bits(phy->syscon, REG_USB_PHY_CTRL,
++				  PHY_ID_OVERWRITE_EN | PHY_ID_OVERWRITE_MODE,
++				  regval);
++}
++
++static int cv1800_usb_phy_set_clock(struct cv1800_usb_phy *phy)
++{
++	int ret;
++
++	ret = clk_set_rate(phy->usb_app_clk, PHY_APP_CLK_RATE);
++	if (ret)
++		return ret;
++
++	ret = clk_set_rate(phy->usb_lpm_clk, PHY_LPM_CLK_RATE);
++	if (ret)
++		return ret;
++
++	return clk_set_rate(phy->usb_stb_clk, PHY_STB_CLK_RATE);
++}
++
++static const struct phy_ops cv1800_usb_phy_ops = {
++	.set_mode	= cv1800_usb_phy_set_mode,
++	.owner		= THIS_MODULE,
++};
++
++static int cv1800_usb_phy_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct device *parent = dev->parent;
++	struct cv1800_usb_phy *phy;
++	struct phy_provider *phy_provider;
++	int ret;
++
++	if (!parent)
++		return -ENODEV;
++
++	phy = devm_kmalloc(dev, sizeof(*phy), GFP_KERNEL);
++	if (!phy)
++		return -ENOMEM;
++
++	phy->syscon = syscon_node_to_regmap(parent->of_node);
++	if (IS_ERR_OR_NULL(phy->syscon))
++		return -ENODEV;
++
++	phy->support_otg = false;
++
++	spin_lock_init(&phy->lock);
++
++	/* Bus clock of the DWC2 block; nothing else holds it on (not in upstream). */
++	phy->usb_apb_clk = devm_clk_get_optional_enabled(dev, "apb");
++	if (IS_ERR(phy->usb_apb_clk))
++		return dev_err_probe(dev, PTR_ERR(phy->usb_apb_clk),
++			"Failed to get apb clock\n");
++
++	phy->usb_app_clk = devm_clk_get_enabled(dev, "app");
++	if (IS_ERR(phy->usb_app_clk))
++		return dev_err_probe(dev, PTR_ERR(phy->usb_app_clk),
++			"Failed to get app clock\n");
++
++	phy->usb_lpm_clk = devm_clk_get_enabled(dev, "lpm");
++	if (IS_ERR(phy->usb_lpm_clk))
++		return dev_err_probe(dev, PTR_ERR(phy->usb_lpm_clk),
++			"Failed to get lpm clock\n");
++
++	phy->usb_stb_clk = devm_clk_get_enabled(dev, "stb");
++	if (IS_ERR(phy->usb_stb_clk))
++		return dev_err_probe(dev, PTR_ERR(phy->usb_stb_clk),
++			"Failed to get stb clock\n");
++
++	phy->phy = devm_phy_create(dev, NULL, &cv1800_usb_phy_ops);
++	if (IS_ERR(phy->phy))
++		return dev_err_probe(dev, PTR_ERR(phy->phy),
++			"Failed to create phy\n");
++
++	ret = cv1800_usb_phy_set_clock(phy);
++	if (ret)
++		return ret;
++
++	phy_set_drvdata(phy->phy, phy);
++
++	/*
++	 * The 6.12 DWC2 driver never calls phy_set_mode(), so force device mode
++	 * here, as the vendor kernel does for otg_role=device (not in upstream).
++	 */
++	ret = cv1800_usb_phy_set_mode(phy->phy, PHY_MODE_USB_DEVICE, 0);
++	if (ret)
++		return ret;
++
++	phy_provider = devm_of_phy_provider_register(dev, of_phy_simple_xlate);
++
++	return PTR_ERR_OR_ZERO(phy_provider);
++}
++
++static const struct of_device_id cv1800_usb_phy_ids[] = {
++	{ .compatible = "sophgo,cv1800b-usb2-phy" },
++	{ },
++};
++MODULE_DEVICE_TABLE(of, cv1800_usb_phy_ids);
++
++static struct platform_driver cv1800_usb_phy_driver = {
++	.probe = cv1800_usb_phy_probe,
++	.driver = {
++		.name = "cv1800-usb2-phy",
++		.of_match_table = cv1800_usb_phy_ids,
++	 },
++};
++module_platform_driver(cv1800_usb_phy_driver);
++
++MODULE_AUTHOR("Inochi Amaoto <inochiama@outlook.com>");
++MODULE_DESCRIPTION("CV1800/SG2000 SoC USB 2.0 PHY driver");
++MODULE_LICENSE("GPL");

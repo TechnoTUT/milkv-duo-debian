@@ -1,0 +1,20 @@
+From: dodolia907
+Subject: [PATCH] usb: dwc2: use internal DMA for the CV1800 device controller
+
+The core has an internal DMA engine. In slave mode with dedicated TX FIFOs
+the IN endpoints never get their data and the IN token interrupt storms.
+---
+diff --git a/drivers/usb/dwc2/params.c b/drivers/usb/dwc2/params.c
+index 4d73fae80..25b00f968 100644
+--- a/drivers/usb/dwc2/params.c
++++ b/drivers/usb/dwc2/params.c
+@@ -225,7 +225,8 @@ static void dwc2_set_cv1800_params(struct dwc2_hsotg *hsotg)
+ 	p->otg_caps.hnp_support = false;
+ 	p->otg_caps.srp_support = false;
+ 	p->host_dma = false;
+-	p->g_dma = false;
++	p->g_dma = true;
++	p->g_dma_desc = false;
+ 	p->speed = DWC2_SPEED_PARAM_HIGH;
+ 	p->phy_type = DWC2_PHY_TYPE_PARAM_UTMI;
+ 	p->phy_utmi_width = 16;
