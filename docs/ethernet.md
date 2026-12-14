@@ -33,10 +33,9 @@ names on your board's silkscreen before you solder.
 
 | Qty | Part | Notes |
 |---|---|---|
-| 1 | [Akizuki 109374](https://akizukidenshi.com/catalog/g/g109374/), pulse-transformer jack DIP kit (AE-pulse-DIP_K) | Converts the jack's pins to 2.54 mm pitch. |
-| 1 | RJ45 jack with built-in transformer **RJLD-260YC1** ([Akizuki 129472](https://akizukidenshi.com/catalog/g/g129472/)) | The kit's datasheet is written for this jack. The 109374 page lists it as a separate item, so check whether your kit includes it. |
-| 4 | 5.1 ohm resistor | One in each of TX+, TX-, RX+, RX-. The reference design in the Duo datasheet uses 5.1 ohm; the Duo IO board uses 2.2 ohm. Either is a normal series damping value. |
-| 2 | TVS diode (optional) | One across TX, one across RX. The reference designs use GBLC03C or UDD32C03L01 (NC in the Duo datasheet's version). |
+| 1 | [Akizuki 109374](https://akizukidenshi.com/catalog/g/g109374/), pulse-transformer jack DIP kit (AE-pulse-DIP_K) | The kit contains the DIP conversion board [109375](https://akizukidenshi.com/catalog/g/g109375/), the RJ45 jack with built-in transformer **RJLD-260YC1** ([129472](https://akizukidenshi.com/catalog/g/g129472/)) and a 1x14 thin pin header ([104397](https://akizukidenshi.com/catalog/g/g104397/)). The contents were reported by the person building it; the product page lists the jack as a separate item. |
+| 4 | 5.1 ohm resistor (not in the kit) | One in each of TX+, TX-, RX+, RX-. The reference design in the Duo datasheet uses 5.1 ohm; the Duo IO board uses 2.2 ohm. Either is a normal series damping value. |
+| 2 | TVS diode (optional, not in the kit) | One across TX, one across RX. The reference designs use GBLC03C or UDD32C03L01 (NC in the Duo datasheet's version). |
 | | Wire, perfboard | Keep TX and RX pairs short and of equal length. |
 
 The jack is 10/100BASE-TX only, which matches the PHY. Its datasheet says it
