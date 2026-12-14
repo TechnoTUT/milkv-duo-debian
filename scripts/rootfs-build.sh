@@ -13,10 +13,10 @@ OUT="$PROJECT/out"
 
 log() { printf '\e[1;94m==> %s\e[0m\n' "$*"; }
 
-# KERNEL=vendor (default): fip.bin + boot.sd from the SDK stage.
-# KERNEL=mainline: fip.bin from the SDK stage, boot.sd and modules from
+# KERNEL=vendor: fip.bin + boot.sd from the SDK stage.
+# KERNEL=mainline (default): fip.bin from the SDK stage, boot.sd and modules from
 # the kernel stage (work/kernel-out).
-KERNEL=${KERNEL:-vendor}
+KERNEL=${KERNEL:-mainline}
 KERNEL_OUT="$PROJECT/work/kernel-out"
 case "$KERNEL" in
   vendor)   BOOT_SD="$SDK_OUT/boot.sd" ;;
@@ -108,8 +108,8 @@ rm -f "$ROOTFS/tmp/rootfs-setup.sh"
 } > "$ROOTFS/etc/milkv-image-info"
 
 # --- SD card image -----------------------------------------------------------
-SUFFIX=; [ "$KERNEL" = mainline ] && SUFFIX=-mainline
-[ -e "$KERNEL_OUT/debug-beacon" ] && [ "$KERNEL" = mainline ] && SUFFIX=-mainline-beacon
+SUFFIX=; [ "$KERNEL" = vendor ] && SUFFIX=-vendor
+[ -e "$KERNEL_OUT/debug-beacon" ] && [ "$KERNEL" = mainline ] && SUFFIX=-beacon
 IMAGE_NAME="milkv-duo-debian-${DEBIAN_SUITE}${SUFFIX}-$(date +%Y%m%d).img"
 mkdir -p "$BUILD/input"
 cp "$SDK_OUT/fip.bin" "$BUILD/input/"

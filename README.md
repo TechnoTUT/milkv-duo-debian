@@ -6,7 +6,7 @@ Build scripts for a Debian (trixie, riscv64) SD card image for the
 The bootloader (FSBL, OpenSBI, U-Boot) comes from the vendor
 [duo-buildroot-sdk](https://github.com/milkv-duo/duo-buildroot-sdk); the kernel
 is mainline Linux 6.12 LTS with the OpenWrt CV18xx patches plus a few of our own
-(`KERNEL=vendor` builds the vendor 5.10 kernel instead); the root filesystem is
+(`KERNEL=vendor ./build.sh` builds the vendor 5.10 kernel instead); the root filesystem is
 Debian built with `mmdebstrap`. The approach follows
 [logicethos/Milk-V_Duo_Linux2SD](https://github.com/logicethos/Milk-V_Duo_Linux2SD),
 which targets the Duo 256M, adapted for the 64MB board.
@@ -47,12 +47,13 @@ The build has three stages, which can be run separately:
 
 | Command | What it does | Output |
 |---|---|---|
-| `./build.sh sdk` | Builds FSBL, OpenSBI and U-Boot (and the vendor kernel) with the vendor SDK (Ubuntu 22.04 container). The first run downloads about 3GB. | `work/sdk-out/` |
+| `./build.sh sdk` | Builds FSBL, OpenSBI and U-Boot (and the vendor kernel, used for `KERNEL=vendor`) with the vendor SDK (Ubuntu 22.04 container). The first run downloads about 3GB. | `work/sdk-out/` |
 | `./build.sh kernel` | Builds mainline Linux 6.12 with the patches in `kernel/patches/` and packs `boot.sd`. The first run clones the kernel source. | `work/kernel-out/` |
-| `KERNEL=mainline ./build.sh rootfs` | Builds the Debian root filesystem and packs the image (Debian trixie container). Reuses `work/sdk-out/` and `work/kernel-out/`. | `out/*.img` |
+| `./build.sh rootfs` | Builds the Debian root filesystem and packs the image (Debian trixie container). Reuses `work/sdk-out/` and `work/kernel-out/`. | `out/*.img` |
 
-After changing only Debian settings, `./build.sh rootfs` is enough. Without
-`KERNEL=mainline` the vendor 5.10 kernel from the SDK stage is used.
+`./build.sh` with no argument runs all three. After changing only Debian
+settings, `./build.sh rootfs` is enough. `KERNEL=vendor` uses the vendor 5.10
+kernel from the SDK stage and skips the kernel stage.
 
 ## Settings
 
@@ -70,7 +71,7 @@ Edit `config.env` or set the variables in the environment.
 | `LED_MODE` | `blink` | user LED: `blink`, `on` or `off` (see below) |
 | `SWAPFILE_MB` | `256` | swap file created at first boot, `0` for none |
 | `ION_SIZE_MB` | `0` | memory reserved for the camera; the vendor default is about `27` |
-| `KERNEL` | `vendor` | `mainline` packs the kernel from `./build.sh kernel`; `vendor` the SDK kernel |
+| `KERNEL` | `mainline` | `mainline` packs the kernel from `./build.sh kernel`; `vendor` the SDK kernel |
 | `DEBUG_BEACON` | `0` | `1` adds an LED beacon and `memblock=debug` to the mainline kernel, for early boot debugging |
 | `ROOTFS_SIZE` | `1G` | root partition size in the image (grows at first boot) |
 | `SDK_REF` | pinned commit | duo-buildroot-sdk commit to build |
