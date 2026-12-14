@@ -34,7 +34,10 @@ cat > /etc/hosts <<EOF
 127.0.1.1	${IMAGE_HOSTNAME}
 ::1		localhost ip6-localhost ip6-loopback
 EOF
-echo "root:${ROOTPW}" | chpasswd
+# yescrypt (the Debian default) needs seconds of CPU and tens of MB of RAM per check
+# on this board and makes login time out; SHA-512 is cheap.
+echo "root:${ROOTPW}" | chpasswd -c SHA512
+sed -i "s/^ENCRYPT_METHOD.*/ENCRYPT_METHOD SHA512/" /etc/login.defs
 
 echo 'LANG=C.UTF-8' > /etc/default/locale
 
@@ -52,23 +55,31 @@ mkdir -p /boot
 rm -f /etc/resolv.conf
 printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > /etc/resolv.conf
 
-cat > /etc/systemd/network/10-usb0.network <<EOF
-[Match]
-Name=usb0
+# usb0: static address and a small DHCP server (busybox udhcpd) for the host.
+# systemd-networkd would hold ~9MB of RAM for the same job.
+cat > /etc/udhcpd.conf <<EOF
+start ${USB_NET_PREFIX}.100
+end ${USB_NET_PREFIX}.149
+interface usb0
+max_leases 50
+lease_file /run/udhcpd.leases
+option subnet 255.255.255.0
+option lease 3600
+EOF
+cat > /etc/systemd/system/usb0-net.service <<EOF
+[Unit]
+Description=Address and DHCP server for the USB gadget network
+After=usb-gadget.service
+Requires=usb-gadget.service
 
-[Link]
-RequiredForOnline=no
+[Service]
+ExecStartPre=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do [ -d /sys/class/net/usb0 ] && break; sleep 1; done'
+ExecStartPre=/sbin/ip addr replace ${USB_NET_PREFIX}.1/24 dev usb0
+ExecStartPre=/sbin/ip link set usb0 up
+ExecStart=/usr/bin/busybox udhcpd -f /etc/udhcpd.conf
 
-[Network]
-Address=${USB_NET_PREFIX}.1/24
-DHCPServer=yes
-ConfigureWithoutCarrier=yes
-
-[DHCPServer]
-PoolOffset=100
-PoolSize=50
-EmitDNS=no
-EmitRouter=no
+[Install]
+WantedBy=multi-user.target
 EOF
 
 cat > /etc/default/usb-gadget <<EOF
@@ -87,8 +98,8 @@ SWAPFILE_MB=${SWAPFILE_MB}
 EOF
 
 # --- services ---
-systemctl enable systemd-networkd.service systemd-timesyncd.service \
-  ssh.service ssh-hostkeys.service usb-gadget.service firstboot.service duo-led.service
+systemctl enable dropbear.socket ssh-hostkeys.service usb-gadget.service \
+  usb0-net.service firstboot.service duo-led.service
 # Not useful on a 64MB board, or need units this image does not have.
 for unit in apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
             e2scrub_reap.service fstrim.timer dpkg-db-backup.timer \
@@ -97,10 +108,25 @@ for unit in apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
   systemctl mask "$unit" 2>/dev/null || true
 done
 # One getty on the serial console is enough (systemd starts it from console=).
-systemctl mask getty@tty1.service 2>/dev/null || true
+# Without logind, getty-static would start agetty on tty2..tty6 as well.
+systemctl mask getty-static.service getty@tty1.service 2>/dev/null || true
+# Headless: nothing to start for graphical.target.
+systemctl set-default multi-user.target
+
+# Smaller udev: no hardware database, no rules for hardware this board lacks,
+# one worker at a time.
+rm -rf /usr/lib/udev/hwdb.d /usr/lib/udev/hwdb.bin /etc/udev/hwdb.bin
+for r in 60-drm 60-evdev 60-input-id 60-persistent-alsa 60-persistent-input \
+         60-persistent-v4l 60-sensor 60-cdrom_id 64-btrfs 70-joystick \
+         70-mouse 70-touchpad 75-probe_mtd 78-sound-card 60-fido-id \
+         60-autosuspend 70-power-switch; do
+  rm -f /usr/lib/udev/rules.d/$r.rules
+done
+mkdir -p /etc/udev
+echo 'children_max=1' >> /etc/udev/udev.conf
 
 # Every image must get its own SSH host keys and machine-id at first boot.
-rm -f /etc/ssh/ssh_host_*
+rm -f /etc/dropbear/dropbear_*_host_key
 : > /etc/machine-id
 rm -f /var/lib/dbus/machine-id
 

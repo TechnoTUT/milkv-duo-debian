@@ -1,11 +1,14 @@
 [Unit]
-Description=Generate SSH host keys
-ConditionFileNotEmpty=|!/etc/ssh/ssh_host_ed25519_key
-Before=ssh.service
+Description=Generate the SSH host key
+ConditionPathExists=!/etc/dropbear/dropbear_ed25519_host_key
+Before=dropbear.socket
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/ssh-keygen -A
+RemainAfterExit=yes
+ExecStartPre=/bin/mkdir -p /etc/dropbear
+# ed25519 is quick even on the C906; RSA would take minutes.
+ExecStart=/usr/bin/dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key
 
 [Install]
-WantedBy=ssh.service
+WantedBy=multi-user.target

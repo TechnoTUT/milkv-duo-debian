@@ -54,8 +54,8 @@ fi
 # --- root filesystem ---------------------------------------------------------
 PACKAGES=(
   systemd-sysv udev kmod procps iproute2 iputils-ping
-  openssh-server ca-certificates sudo less nano fastfetch
-  systemd-timesyncd systemd-zram-generator
+  dropbear-bin busybox ca-certificates less nano fastfetch
+  systemd-zram-generator
   e2fsprogs fdisk util-linux
 )
 # shellcheck disable=SC2206
@@ -78,7 +78,7 @@ mmdebstrap --mode=root --arch=riscv64 --variant=minbase \
 
 log "Copying overlay files"
 cp -a "$PROJECT/files/overlay/." "$ROOTFS/"
-chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/ssh/sshd_config.d" "$ROOTFS/etc/sysctl.d" "$ROOTFS/etc/modules-load.d"
+chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/sysctl.d" "$ROOTFS/etc/modules-load.d"
 chmod 755 "$ROOTFS"/usr/local/sbin/*
 
 if [ "$KERNEL" = mainline ]; then
@@ -110,6 +110,7 @@ rm -f "$ROOTFS/tmp/rootfs-setup.sh"
 
 # --- SD card image -----------------------------------------------------------
 SUFFIX=; [ "$KERNEL" = mainline ] && SUFFIX=-mainline
+[ -e "$KERNEL_OUT/debug-beacon" ] && [ "$KERNEL" = mainline ] && SUFFIX=-mainline-beacon
 IMAGE_NAME="milkv-duo-debian-${DEBIAN_SUITE}${SUFFIX}-$(date +%Y%m%d).img"
 mkdir -p "$BUILD/input"
 cp "$SDK_OUT/fip.bin" "$BUILD/input/"

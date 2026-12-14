@@ -1,0 +1,9 @@
+[Unit]
+Description=Dropbear SSH session
+
+[Service]
+# One process per connection: nothing stays in RAM while nobody is logged in.
+# Root may log in with the build-time password; ed25519 host key only.
+ExecStart=-/usr/sbin/dropbear -i -r /etc/dropbear/dropbear_ed25519_host_key
+StandardInput=socket
+StandardError=journal
