@@ -99,7 +99,8 @@ EOF
 
 # --- services ---
 systemctl enable dropbear.socket ssh-hostkeys.service usb-gadget.service \
-  usb0-net.service firstboot.service duo-led.service
+  usb0-net.service firstboot.service duo-led.service zram-swap.service \
+  console-getty.service
 # Not useful on a 64MB board, or need units this image does not have.
 for unit in apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
             e2scrub_reap.service fstrim.timer dpkg-db-backup.timer \
@@ -107,23 +108,17 @@ for unit in apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
   systemctl disable "$unit" 2>/dev/null || true
   systemctl mask "$unit" 2>/dev/null || true
 done
+# There is no udev (it would keep ~4MB of RAM), so device units never appear
+# and serial-getty@ttyS0 would wait for dev-ttyS0.device forever. Use the
+# console getty, which has no device dependency.
+mkdir -p /etc/systemd/system/console-getty.service.d
+printf '[Service]\nEnvironment=TERM=vt220\n' > /etc/systemd/system/console-getty.service.d/term.conf
+systemctl mask serial-getty@ttyS0.service 2>/dev/null || true
 # One getty on the serial console is enough (systemd starts it from console=).
 # Without logind, getty-static would start agetty on tty2..tty6 as well.
 systemctl mask getty-static.service getty@tty1.service 2>/dev/null || true
 # Headless: nothing to start for graphical.target.
 systemctl set-default multi-user.target
-
-# Smaller udev: no hardware database, no rules for hardware this board lacks,
-# one worker at a time.
-rm -rf /usr/lib/udev/hwdb.d /usr/lib/udev/hwdb.bin /etc/udev/hwdb.bin
-for r in 60-drm 60-evdev 60-input-id 60-persistent-alsa 60-persistent-input \
-         60-persistent-v4l 60-sensor 60-cdrom_id 64-btrfs 70-joystick \
-         70-mouse 70-touchpad 75-probe_mtd 78-sound-card 60-fido-id \
-         60-autosuspend 70-power-switch; do
-  rm -f /usr/lib/udev/rules.d/$r.rules
-done
-mkdir -p /etc/udev
-echo 'children_max=1' >> /etc/udev/udev.conf
 
 # Every image must get its own SSH host keys and machine-id at first boot.
 rm -f /etc/dropbear/dropbear_*_host_key

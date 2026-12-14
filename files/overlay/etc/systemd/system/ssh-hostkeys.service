@@ -1,7 +1,11 @@
 [Unit]
 Description=Generate the SSH host key
+# Runs before sockets.target: without this it would be ordered after
+# basic.target, which waits for dropbear.socket, which waits for this unit.
+DefaultDependencies=no
+After=local-fs.target
+Before=dropbear.socket sockets.target
 ConditionPathExists=!/etc/dropbear/dropbear_ed25519_host_key
-Before=dropbear.socket
 
 [Service]
 Type=oneshot
@@ -11,4 +15,4 @@ ExecStartPre=/bin/mkdir -p /etc/dropbear
 ExecStart=/usr/bin/dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=sysinit.target

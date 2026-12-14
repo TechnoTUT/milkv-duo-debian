@@ -1,0 +1,13 @@
+[Unit]
+Description=Compressed swap in RAM
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=swap.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/zram-swap
+
+[Install]
+WantedBy=swap.target

@@ -53,9 +53,8 @@ fi
 
 # --- root filesystem ---------------------------------------------------------
 PACKAGES=(
-  systemd-sysv udev kmod procps iproute2 iputils-ping
+  systemd-sysv kmod procps iproute2 iputils-ping
   dropbear-bin busybox ca-certificates less nano fastfetch
-  systemd-zram-generator
   e2fsprogs fdisk util-linux
 )
 # shellcheck disable=SC2206
@@ -78,7 +77,7 @@ mmdebstrap --mode=root --arch=riscv64 --variant=minbase \
 
 log "Copying overlay files"
 cp -a "$PROJECT/files/overlay/." "$ROOTFS/"
-chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/sysctl.d" "$ROOTFS/etc/modules-load.d"
+chown -R root:root "$ROOTFS/etc/systemd" "$ROOTFS/usr/local" "$ROOTFS/etc/sysctl.d"
 chmod 755 "$ROOTFS"/usr/local/sbin/*
 
 if [ "$KERNEL" = mainline ]; then
