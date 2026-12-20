@@ -1,0 +1,10 @@
+#!/bin/sh
+# Gives eth0 a MAC address derived from machine-id. The board has none of its
+# own, so the kernel picks a random one at every boot and the DHCP address
+# changes with it.
+set -eu
+
+addr=$(printf '%seth0' "$(cat /etc/machine-id)" | sha256sum |
+  sed -E 's/^(..)(..)(..)(..)(..).*/02:\1:\2:\3:\4:\5/')
+ip link set eth0 down
+ip link set eth0 address "$addr"
