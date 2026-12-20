@@ -1,0 +1,10 @@
+[Unit]
+Description=Set the clock over NTP, then stop timesyncd
+# Retry for as long as there is no network (e.g. USB sharing not yet on).
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/clock-sync
+Restart=on-failure
+RestartSec=5min

@@ -55,7 +55,7 @@ fi
 PACKAGES=(
   systemd-sysv kmod procps iproute2 iputils-ping
   dropbear-bin busybox ca-certificates less nano fastfetch
-  e2fsprogs fdisk util-linux
+  e2fsprogs fdisk util-linux systemd-timesyncd
 )
 # shellcheck disable=SC2206
 PACKAGES+=($EXTRA_PACKAGES)
@@ -98,6 +98,8 @@ env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin \
   SWAPFILE_MB="$SWAPFILE_MB" LED_MODE="$LED_MODE" \
   chroot "$ROOTFS" /bin/bash /tmp/rootfs-setup.sh
 rm -f "$ROOTFS/tmp/rootfs-setup.sh"
+# Without a battery-backed clock, systemd starts from this file's time.
+touch "$ROOTFS/usr/lib/clock-epoch"
 
 {
   echo "Debian $DEBIAN_SUITE riscv64 for Milk-V Duo (64MB)"

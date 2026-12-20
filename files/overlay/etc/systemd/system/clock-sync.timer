@@ -1,0 +1,9 @@
+[Unit]
+Description=Set the clock after boot and once a day
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target
