@@ -1,0 +1,20 @@
+--- a/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 21:24:12.489114351 +0900
++++ b/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 21:24:12.500370628 +0900
+@@ -69,6 +69,17 @@
+ 	status = "okay";
+ };
+ 
++/*
++ * Feed the UARTs from disppll (1188 MHz) / 9 = 132 MHz instead of the 25 MHz
++ * crystal, which cannot make 250000 baud (DMX512). Only the UARTs use
++ * clk_cam0_200. Set here so that it is in place before a UART driver probes.
++ */
++&clk {
++	assigned-clocks = <&clk CLK_CAM0_200>;
++	assigned-clock-parents = <&clk CLK_DISPPLL>;
++	assigned-clock-rates = <132000000>;
++};
++
+ /* UART2 on header pins 6 (TX, GP4) and 7 (RX, GP5) */
+ &uart2 {
+ 	pinctrl-names = "default";

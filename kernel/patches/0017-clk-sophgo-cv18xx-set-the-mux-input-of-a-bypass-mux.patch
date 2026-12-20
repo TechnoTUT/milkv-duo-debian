@@ -1,0 +1,12 @@
+--- a/drivers/clk/sophgo/clk-cv18xx-ip.c	2026-12-20 21:38:55.977254283 +0900
++++ b/drivers/clk/sophgo/clk-cv18xx-ip.c	2026-12-20 21:38:55.996885918 +0900
+@@ -578,6 +578,9 @@
+ 	if (index == 0)
+ 		return cv1800_clk_setbit(&mux->mux.common, &mux->bypass);
+ 
++	/* Parent 0 is the bypass, parent n is input n - 1 of the mux. */
++	mux_set_parent(hw, index - 1);
++
+ 	return cv1800_clk_clearbit(&mux->mux.common, &mux->bypass);
+ }
+ 
