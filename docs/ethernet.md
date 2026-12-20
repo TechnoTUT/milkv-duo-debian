@@ -28,9 +28,10 @@ From the Milk-V Duo datasheet v1.2 (pin list) and schematic v1.2 (sheet 6):
 Pads 46 and 47 next to them are USB D- and D+ (host mode). Look for the pad
 names on your board's silkscreen before you solder.
 
-The MAC address of `eth0` changes at every boot (seen on hardware: the image
-sets none), so the DHCP server may give the board a different address each
-time, and a reservation by MAC address does not work.
+The board has no MAC address of its own, so the image derives one for `eth0`
+from `/etc/machine-id` (`/usr/local/sbin/eth0-mac`). It stays the same across
+reboots, so a DHCP reservation by MAC address works. Writing the image again
+gives a new one. Read it with `ip link show eth0`.
 
 ## A build with Akizuki parts
 
