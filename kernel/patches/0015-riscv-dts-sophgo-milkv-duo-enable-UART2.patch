@@ -1,0 +1,42 @@
+--- a/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 16:35:19.461785686 +0900
++++ b/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 16:35:19.480801206 +0900
+@@ -8,6 +8,7 @@
+ #include "cv1800b.dtsi"
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/leds/common.h>
++#include <dt-bindings/pinctrl/pinctrl-cv1800b.h>
+ 
+ / {
+ 	model = "Milk-V Duo";
+@@ -68,6 +69,31 @@
+ 	status = "okay";
+ };
+ 
++/* UART2 on header pins 6 (TX, GP4) and 7 (RX, GP5) */
++&uart2 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&uart2_cfg>;
++	status = "okay";
++};
++
++&{/soc} {
++	pinctrl@3001000 {
++		compatible = "sophgo,cv1800b-pinctrl";
++		reg = <0x03001000 0x1000>,
++		      <0x05027000 0x1000>;
++		reg-names = "sys", "rtc";
++
++		uart2_cfg: uart2-cfg {
++			uart2-pins {
++				pinmux = <PINMUX(PIN_SD1_D2, 2)>,
++					 <PINMUX(PIN_SD1_D1, 2)>;
++				bias-pull-up;
++				power-source = <3300>;
++			};
++		};
++	};
++};
++
+ &usb {
+ 	dr_mode = "peripheral";
+ 	status = "okay";

@@ -100,7 +100,9 @@ EOF
 # --- services ---
 systemctl enable dropbear.socket ssh-hostkeys.service usb-gadget.service \
   usb0-net.service firstboot.service duo-led.service zram-swap.service \
-  console-getty.service eth0-dhcp.service
+  console-getty.service eth0-dhcp.service clock-sync.timer
+# clock-sync starts timesyncd only for as long as one synchronisation takes.
+systemctl disable systemd-timesyncd.service
 # Not useful on a 64MB board, or need units this image does not have.
 for unit in apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
             e2scrub_reap.service fstrim.timer dpkg-db-backup.timer \

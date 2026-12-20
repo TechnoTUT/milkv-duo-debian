@@ -9,8 +9,9 @@ transformer built in, the board gets a network port.
 > was wrong: it has no *jack*. The pads are described in the Milk-V Duo datasheet
 > v1.2, section 2.1.
 
-**Status:** the kernel side and the DHCP client are in the image, but this has
-**not yet been tested on hardware**.
+**Status:** tested on hardware (2026-12-20) with the mainline kernel image. The
+link came up at 100 Mbit/s full duplex, the board got an address by DHCP,
+reached its gateway and the internet, and accepted SSH over the LAN.
 
 ## Pads
 
@@ -26,6 +27,10 @@ From the Milk-V Duo datasheet v1.2 (pin list) and schematic v1.2 (sheet 6):
 
 Pads 46 and 47 next to them are USB D- and D+ (host mode). Look for the pad
 names on your board's silkscreen before you solder.
+
+The MAC address of `eth0` changes at every boot (seen on hardware: the image
+sets none), so the DHCP server may give the board a different address each
+time, and a reservation by MAC address does not work.
 
 ## A build with Akizuki parts
 
@@ -85,6 +90,5 @@ ip addr show eth0                        # address from the DHCP server
 journalctl -u eth0-dhcp
 ```
 
-If `eth0` does not appear or the link stays down, the first things to check are
-the TX and RX pairs (a swapped pair is the usual wiring mistake) and whether the bootloader
-brings the PHY out of power-down; that is the part most likely to need work.
+If `eth0` does not appear or the link stays down, check the TX and RX pairs
+first (a swapped pair is the usual wiring mistake).

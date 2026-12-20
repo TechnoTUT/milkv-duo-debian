@@ -17,13 +17,14 @@ which targets the Duo 256M, adapted for the 64MB board.
 |---|---|
 | Memory | The vendor SDK reserves ~26.8MB for the camera (ION), which leaves ~35MB for Linux. This build sets ION to 0 (`ION_SIZE_MB`), so Linux gets almost all of the 64MB. The camera does not work with ION at 0. |
 | Swap | zram swap (lz4, size = RAM) plus an optional 256MB swap file on the SD card, created at first boot (`SWAPFILE_MB`). |
-| Footprint | About 20MB used after boot. systemd stays, but there is no udev, networkd, timesyncd, resolved, D-Bus or OpenSSH; the journal is kept in RAM (2MB); man pages and translations are left out; apt timers are masked. |
+| Footprint | About 20MB used after boot. systemd stays, but there is no udev, networkd, resolved, D-Bus or OpenSSH; timesyncd runs only while it sets the clock; the journal is kept in RAM (2MB); man pages and translations are left out; apt timers are masked. |
+| Clock | The board has no battery-backed clock. A timer starts `systemd-timesyncd` after boot and once a day and stops it once the clock is set; without a network it retries every 5 minutes. Before the first synchronisation the clock is at the image build time or later. |
 | SSH | Dropbear, started per connection by a socket unit (nothing stays in RAM while idle). The host key is ed25519 only: RSA generation takes minutes on this CPU. |
 | Login | The root password is stored as SHA-512. The Debian default (yescrypt) needs tens of MB and over a minute per check here, which made login time out. |
 | Network | `usb0` has a fixed address and busybox `udhcpd` hands out addresses, instead of systemd-networkd. |
 | Kernel | Mainline 6.12 with FLATMEM (SPARSEMEM reserves 16MB that is never returned), no relocation, no VT or netfilter, and the Image kept under 18MB so the FIT does not overwrite itself. `kernel/mainline.config` lists the options. |
 | USB | dwc2 in peripheral mode with the controller's internal DMA (slave mode stalls the IN endpoints and floods interrupts), and the CV1800 USB PHY driver backported from 6.18. |
-| Network | The Duo has no Ethernet jack, so the USB-C port works as a USB network adapter (NCM by default). The board is `192.168.42.1` and gives the host an address by DHCP. The chip's Ethernet PHY is on solder pads: with a jack attached, `eth0` gets an address by DHCP (see [docs/ethernet.md](docs/ethernet.md); not yet tested on hardware). |
+| Network | The Duo has no Ethernet jack, so the USB-C port works as a USB network adapter (NCM by default). The board is `192.168.42.1` and gives the host an address by DHCP. The chip's Ethernet PHY is on solder pads: with a jack attached, `eth0` gets an address by DHCP (see [docs/ethernet.md](docs/ethernet.md)). |
 
 ## Requirements
 
@@ -106,7 +107,8 @@ works as well.
 5. Change the root password. Internet access needs a network connection:
    Ethernet (a jack on the Duo's Ethernet pads, see [docs/ethernet.md](docs/ethernet.md)), or sharing the host's connection to the USB
    interface (`sudo ./scripts/share-internet.sh on`, undo with `off`). Then set
-   up apt:
+   up apt (the clock is set over NTP by itself; after turning on USB sharing this
+   can take a few minutes, or run `systemctl start clock-sync`):
 
    ```sh
    apt update
@@ -168,7 +170,7 @@ files/overlay/           files copied into the root filesystem
   blocks, and does not use the small core (it runs the vendor RTOS in its
   own reserved memory). Debian kernel packages do not boot on this board.
 - The mainline kernel is built for one CPU (`# SMP`). Ethernet is built as
-  modules for a jack on the Duo's Ethernet pads; this is untested on hardware.
+  modules for a jack on the Duo's Ethernet pads.
 - The rootfs is formatted without the ext4 `orphan_file` feature, which the
   vendor 5.10 kernel does not support.
 - The slimmed-down root filesystem (no udev, dropbear, udhcpd) was tested with

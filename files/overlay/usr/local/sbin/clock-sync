@@ -1,0 +1,16 @@
+#!/bin/sh
+# Set the clock over NTP and stop timesyncd again, so that it holds no RAM
+# between synchronisations. The board has no battery-backed clock.
+flag=/run/systemd/timesync/synchronized
+rm -f "$flag"
+systemctl start systemd-timesyncd.service || exit 1
+result=1
+for _ in $(seq 60); do
+  if [ -e "$flag" ]; then
+    result=0
+    break
+  fi
+  sleep 1
+done
+systemctl stop systemd-timesyncd.service
+exit "$result"
