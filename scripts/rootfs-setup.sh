@@ -42,11 +42,14 @@ sed -i "s/^ENCRYPT_METHOD.*/ENCRYPT_METHOD SHA512/" /etc/login.defs
 echo 'LANG=C.UTF-8' > /etc/default/locale
 
 # --- filesystems ---
+# /run defaults to 20% of RAM (11MB here), and systemd refuses daemon-reload
+# with less than 16MB free there. The size is a limit, not an allocation.
 cat > /etc/fstab <<'EOF'
 # <file system>	<mount point>	<type>	<options>		<dump>	<pass>
 /dev/mmcblk0p2	/		ext4	defaults,noatime	0	1
 /dev/mmcblk0p1	/boot		vfat	defaults,noauto,nofail	0	0
 tmpfs		/tmp		tmpfs	mode=1777,size=16M	0	0
+tmpfs		/run		tmpfs	mode=755,nosuid,nodev,size=24M	0	0
 EOF
 mkdir -p /boot
 
