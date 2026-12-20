@@ -69,7 +69,7 @@ Edit `config.env` or set the variables in the environment.
 | `EXTRA_PACKAGES` | (empty) | extra Debian packages, space separated |
 | `USB_GADGET` | `ncm` | `ncm` (Linux, macOS, Windows 11), `rndis` (Windows 10) or `none` |
 | `USB_NET_PREFIX` | `192.168.42` | USB network; the board is `.1` |
-| `LED_MODE` | `blink` | user LED: `blink`, `on` or `off` (see below) |
+| `LED_MODE` | `boot` | user LED: `boot`, `blink`, `on` or `off` (see below) |
 | `SWAPFILE_MB` | `256` | swap file created at first boot, `0` for none |
 | `ION_SIZE_MB` | `0` | memory reserved for the camera; the vendor default is about `27` |
 | `KERNEL` | `mainline` | `mainline` packs the kernel from `./build.sh kernel`; `vendor` the SDK kernel |
@@ -123,11 +123,13 @@ uses GPIO 440 through sysfs instead):
 
 | LED | Meaning |
 |---|---|
-| Off | The board has no power, or U-Boot or the kernel did not start. Check the SD card and the serial console. |
+| Off, from power-on | The board has no power, or U-Boot or the kernel did not start. Check the SD card and the serial console. |
 | Heartbeat (two short pulses) | The mainline kernel is running, systemd has not started `duo-led.service` yet. |
-| Blinking (0.5s on, 0.5s off) | The kernel and systemd are up. If SSH or USB networking does not work, the problem is in a later service. |
+| Blinking (0.5s on, 0.5s off) | The kernel and systemd are up and still booting. If it does not stop, a unit failed or is stuck: see `systemctl --failed` and `systemctl list-jobs`. |
+| Off, after blinking | Booted: every unit has started. |
 
-Set `LED_MODE` (`blink`, `on`, `off`) at build time, or edit `/etc/default/duo-led`
+`LED_MODE=boot` is the default. `blink` keeps blinking after boot, `on` and
+`off` hold the LED. Set `LED_MODE` at build time, or edit `/etc/default/duo-led`
 on the board and run `systemctl restart duo-led`.
 
 ## Troubleshooting
