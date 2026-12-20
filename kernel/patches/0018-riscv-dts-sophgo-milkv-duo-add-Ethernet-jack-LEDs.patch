@@ -1,0 +1,62 @@
+--- a/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 23:25:04.921621901 +0900
++++ b/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 23:25:04.960274687 +0900
+@@ -28,12 +28,27 @@
+ 
+ 	leds {
+ 		compatible = "gpio-leds";
++		pinctrl-names = "default";
++		pinctrl-0 = <&eth_led_cfg>;
+ 
+ 		led-0 {
+ 			function = LED_FUNCTION_HEARTBEAT;
+ 			gpios = <&portc 24 GPIO_ACTIVE_HIGH>;
+ 			linux,default-trigger = "heartbeat";
+ 		};
++
++		/* The LEDs of an Ethernet jack, set up by eth-led.service. */
++		led-1 {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_LAN;
++			gpios = <&porte 22 GPIO_ACTIVE_HIGH>;	/* header pin 10, GP7 */
++		};
++
++		led-2 {
++			color = <LED_COLOR_ID_YELLOW>;
++			function = LED_FUNCTION_LAN;
++			gpios = <&porte 23 GPIO_ACTIVE_HIGH>;	/* header pin 9, GP6 */
++		};
+ 	};
+ 
+ 	reserved-memory {
+@@ -113,3 +128,31 @@
+ &watchdog0 {
+ 	status = "okay";
+ };
++
++&{/soc} {
++	pinctrl@3001000 {
++		eth_led_cfg: eth-led-cfg {
++			eth-led-pins {
++				pinmux = <PINMUX(PIN_SD1_CMD, 3)>,
++					 <PINMUX(PIN_SD1_CLK, 3)>;
++				power-source = <3300>;
++			};
++		};
++	};
++
++	/* The GPIO of the always-on domain: PWR_GPIO on the pin names. */
++	gpio@5021000 {
++		compatible = "snps,dw-apb-gpio";
++		reg = <0x05021000 0x1000>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		porte: gpio-controller@0 {
++			compatible = "snps,dw-apb-gpio-port";
++			gpio-controller;
++			#gpio-cells = <2>;
++			ngpios = <32>;
++			reg = <0>;
++		};
++	};
++};

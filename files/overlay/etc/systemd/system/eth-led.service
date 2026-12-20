@@ -1,0 +1,10 @@
+[Unit]
+Description=LEDs of the Ethernet jack
+ConditionPathExists=/sys/class/leds/green:lan
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/eth-led
+
+[Install]
+WantedBy=multi-user.target
