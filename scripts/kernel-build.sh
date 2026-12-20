@@ -25,6 +25,13 @@ for p in "$PROJECT"/kernel/patches/*.patch; do
   git apply -C1 "$p" || { echo "patch failed: $p" >&2; exit 1; }
 done
 
+if [ "${DMX_CORE:-linux}" = small ]; then
+  log "Leaving UART2 to the small core"
+  for p in "$PROJECT"/kernel/patches-smallcore/*.patch; do
+    git apply -C1 "$p" || { echo "patch failed: $p" >&2; exit 1; }
+  done
+fi
+
 if [ "${DEBUG_BEACON:-0}" = 1 ]; then
   log "Applying debug patches (LED beacon)"
   for p in "$PROJECT"/kernel/debug/*.patch; do

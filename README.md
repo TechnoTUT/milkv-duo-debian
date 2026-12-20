@@ -175,3 +175,9 @@ files/overlay/           files copied into the root filesystem
   vendor 5.10 kernel does not support.
 - The slimmed-down root filesystem (no udev, dropbear, udhcpd) was tested with
   the mainline kernel only, not with `KERNEL=vendor`.
+
+## UART2 for the small core
+
+`DMX_CORE=small ./build.sh kernel` builds a kernel that does not use UART2 and
+keeps its clocks on, for a program on the C906L that drives it (DMX512 with
+TOPPERS/ASP3). The default, `linux`, gives `/dev/ttyS2` to Linux.

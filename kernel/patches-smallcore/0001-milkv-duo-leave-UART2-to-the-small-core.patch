@@ -1,0 +1,26 @@
+--- a/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 22:01:06.254083388 +0900
++++ b/arch/riscv/boot/dts/sophgo/cv1800b-milkv-duo.dts	2026-12-20 22:01:06.267501806 +0900
+@@ -84,7 +84,7 @@
+ &uart2 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&uart2_cfg>;
+-	status = "okay";
++	status = "disabled";	/* driven by the small core (DMX) */
+ };
+ 
+ &{/soc} {
+--- a/drivers/clk/sophgo/clk-cv1800.c	2026-12-20 22:01:06.256083383 +0900
++++ b/drivers/clk/sophgo/clk-cv1800.c	2026-12-20 22:01:06.268139155 +0900
+@@ -530,10 +530,10 @@
+ 		   0);
+ static CV1800_GATE(clk_uart2, clk_uart_parents,
+ 		   REG_CLK_EN_1, 18,
+-		   0);
++		   CLK_IS_CRITICAL); /* used by the small core */
+ static CV1800_GATE(clk_apb_uart2, clk_axi4_bus_parents,
+ 		   REG_CLK_EN_1, 19,
+-		   0);
++		   CLK_IS_CRITICAL); /* used by the small core */
+ static CV1800_GATE(clk_uart3, clk_uart_parents,
+ 		   REG_CLK_EN_1, 20,
+ 		   0);
