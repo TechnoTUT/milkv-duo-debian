@@ -12,7 +12,7 @@ set -eu
 [ -f /etc/default/duo-led ] && . /etc/default/duo-led
 MODE=${LED_MODE:-blink}
 
-LED=$(ls -d /sys/class/leds/* 2>/dev/null | head -n 1 || true)
+LED=$(ls -d /sys/class/leds/*heartbeat 2>/dev/null | head -n 1 || true)
 if [ -n "$LED" ]; then
   case "$MODE" in
     blink)

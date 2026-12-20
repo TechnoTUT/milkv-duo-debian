@@ -63,10 +63,25 @@ the IO board are not needed with it.
 The center taps are left open as in the Duo datasheet's reference design (its
 optional 0.1 uF parts are not fitted) and in the Duo IO board.
 
-The jack has a green and a yellow LED on separate pins (CN1 pins 2 and 1, CN2
-pins 2 and 1). They are not needed for the link. The chip can drive link and
-speed indicators on GPIO22 and GPIO23 (Duo pins 10 and 9); that has not been
-looked at here.
+### LEDs of the jack
+
+| Duo header pin | Through | Jack kit pin | Shows |
+|---|---|---|---|
+| 10 (GP7, `PWR_GPIO22`) | 240 ohm | CN1 pin 2 GREEN-A | lit while the link is up |
+| 9 (GP6, `PWR_GPIO23`) | 240 ohm | CN2 pin 2 YELLOW-A | blinks with traffic |
+| GND | | CN1 pin 1 GREEN-C, CN2 pin 1 YELLOW-C | |
+
+The kit has no resistors for the LEDs. The jack's datasheet gives 2.2 V (green)
+and 2.1 V (yellow) typical at up to 20 mA; 240 ohm from 3.3 V is about 5 mA.
+
+Linux drives the pins as GPIOs, with the `netdev` LED trigger
+(`eth-led.service`). The chip's PHY can also drive LEDs on these two pads, but
+the mainline `Generic PHY` driver does not set that up and their polarity has
+not been checked, so it is not used.
+
+Checked on a board (2026-12-20): both LEDs are registered with the `netdev`
+trigger, and writing `brightness` drives GPIO 22 and 23. The LEDs of the jack
+lighting up with a link has not been observed yet.
 
 The datasheet gives 3V3(OUT) (pin 36) a maximum of 2 A; the transformer is
 passive and needs no supply.

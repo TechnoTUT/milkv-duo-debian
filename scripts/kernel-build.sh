@@ -44,7 +44,7 @@ make defconfig
 scripts/kconfig/merge_config.sh -m .config "$PROJECT/kernel/mainline.config" >/dev/null
 [ "${DEBUG_BEACON:-0}" = 1 ] && scripts/kconfig/merge_config.sh -m .config "$PROJECT/kernel/debug/debug.config" >/dev/null
 make olddefconfig
-for o in ARCH_SOPHGO CLK_SOPHGO_CV1800 PINCTRL_SOPHGO_CV1800B LEDS_TRIGGER_HEARTBEAT \
+for o in ARCH_SOPHGO CLK_SOPHGO_CV1800 PINCTRL_SOPHGO_CV1800B LEDS_TRIGGER_HEARTBEAT LEDS_TRIGGER_NETDEV \
          LEDS_GPIO GPIO_DWAPB MMC_SDHCI_OF_DWCMSHC SERIAL_8250_DW RESET_SIMPLE CGROUPS ZRAM_BACKEND_LZ4 PHY_SOPHGO_CV1800_USB2 USB_DWC2 USB_CONFIGFS_NCM; do
   grep -q "^CONFIG_$o=y" .config || { echo "CONFIG_$o is not enabled" >&2; exit 1; }
 done

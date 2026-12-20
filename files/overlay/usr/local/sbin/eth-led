@@ -1,0 +1,17 @@
+#!/bin/sh
+# The LEDs of an Ethernet jack on header pins 10 and 9 (see docs/ethernet.md):
+# green is lit while the link is up, yellow blinks with traffic. The kernel does
+# the rest; eth0 need not exist yet.
+set -eu
+
+green=/sys/class/leds/green:lan
+yellow=/sys/class/leds/yellow:lan
+
+echo netdev > $green/trigger
+echo eth0 > $green/device_name
+echo 1 > $green/link
+
+echo netdev > $yellow/trigger
+echo eth0 > $yellow/device_name
+echo 1 > $yellow/tx
+echo 1 > $yellow/rx
