@@ -39,8 +39,8 @@ time, and a reservation by MAC address does not work.
 | Qty | Part | Notes |
 |---|---|---|
 | 1 | [Akizuki 109374](https://akizukidenshi.com/catalog/g/g109374/), pulse-transformer jack DIP kit (AE-pulse-DIP_K) | Contains the DIP conversion board: the page of the board alone ([109375](https://akizukidenshi.com/catalog/g/g109375/)) calls it "the kit's board sold alone". The jack **RJLD-260YC1** ([129472](https://akizukidenshi.com/catalog/g/g129472/)) is probably in the kit too (the kit costs less than the board and the jack bought separately), but no page says so: check the package. |
-| 1 | Thin pin header 1x14, [Akizuki 104397](https://akizukidenshi.com/catalog/g/g104397/) | The board's page recommends thin pin headers. They are listed on the kit page under "you might also like", so assume they are **not** in the kit. Cut it into two 6-pin pieces for CN1 and CN2. |
-| 4 | 5.1 ohm resistor, 1/4 W (not in the kit) | One in each of TX+, TX-, RX+, RX-. The reference design in the Duo datasheet uses 5.1 ohm; the Duo IO board uses 2.2 ohm. Either is a normal series damping value. Each carries only a few milliwatts, so 1/4 W is plenty. Akizuki does not list 5.1 ohm in its 1/4 W carbon or metal film resistors (other categories were not checked); the nearest in stock are 4.7 ohm ([125047](https://akizukidenshi.com/catalog/g/g125047/), stock was very low) and 6.8 ohm ([114270](https://akizukidenshi.com/catalog/g/g114270/)). 4.7 ohm is the closest to the reference value; that substitution has not been tried on the board. |
+| 1 | 1x40 pin header, [Akizuki 100167](https://akizukidenshi.com/catalog/g/g100167/) | Cut into two 6-pin pieces for CN1 and CN2. This is what the build used to buy; the board's page recommends thin pin headers ([104397](https://akizukidenshi.com/catalog/g/g104397/)). |
+| 4 | 4.7 ohm resistor, 1/4 W, [125047](https://akizukidenshi.com/catalog/g/g125047/) (not in the kit) | One in each of TX+, TX-, RX+, RX-. The reference design in the Duo datasheet uses 5.1 ohm and the Duo IO board 2.2 ohm, so 4.7 ohm is in the same range. Akizuki does not list 5.1 ohm in its 1/4 W carbon or metal film resistors (other categories were not checked). |
 | 2 | TVS diode (optional, not in the kit) | One across TX, one across RX. The reference designs use GBLC03C or UDD32C03L01 (NC in the Duo datasheet's version). |
 | | Wire, perfboard | Keep TX and RX pairs short and of equal length. |
 
@@ -53,10 +53,10 @@ the IO board are not needed with it.
 
 | Duo pad | Through | Jack kit pin |
 |---|---|---|
-| 44 RX+ | 5.1 ohm | CN1 pin 6 RD+ |
-| 45 RX- | 5.1 ohm | CN1 pin 5 RD- |
-| 41 TX+ | 5.1 ohm | CN1 pin 4 TD+ |
-| 42 TX- | 5.1 ohm | CN1 pin 3 TD- |
+| 44 RX+ | 4.7 ohm | CN1 pin 6 RD+ |
+| 45 RX- | 4.7 ohm | CN1 pin 5 RD- |
+| 41 TX+ | 4.7 ohm | CN1 pin 4 TD+ |
+| 42 TX- | 4.7 ohm | CN1 pin 3 TD- |
 | 43 GND | | CN2 pins 4 and 3 GND |
 | | | CN2 pins 6 and 5 (RD-TCT, TD-TCT): leave open |
 
