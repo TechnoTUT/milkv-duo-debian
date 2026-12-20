@@ -1,7 +1,9 @@
 #!/bin/sh
 # Drives the user LED of the Milk-V Duo.
-# Mode comes from /etc/default/duo-led:  LED_MODE=blink | on | off
-#   blink  0.5s on / 0.5s off, like the vendor image (default)
+# Mode comes from /etc/default/duo-led:  LED_MODE=boot | blink | on | off
+#   boot   0.5s on / 0.5s off while booting, off once every unit has started;
+#          keeps blinking if one failed (default)
+#   blink  0.5s on / 0.5s off, like the vendor image
 #   on     steady on
 #   off    LED stays off
 # Vendor kernel: the LED is GPIO 440 through sysfs.
@@ -10,19 +12,25 @@
 set -eu
 
 [ -f /etc/default/duo-led ] && . /etc/default/duo-led
-MODE=${LED_MODE:-blink}
+MODE=${LED_MODE:-boot}
+
+# Returns when systemd has finished booting; false if a unit failed.
+booted_ok() { [ "$(systemctl is-system-running --wait)" = running ]; }
 
 LED=$(ls -d /sys/class/leds/*heartbeat 2>/dev/null | head -n 1 || true)
 if [ -n "$LED" ]; then
   case "$MODE" in
-    blink)
+    boot|blink)
       echo timer > "$LED/trigger"
-      echo 500 > "$LED/delay_on"; echo 500 > "$LED/delay_off" ;;
+      echo 500 > "$LED/delay_on"; echo 500 > "$LED/delay_off"
+      if [ "$MODE" = boot ] && booted_ok; then
+        echo none > "$LED/trigger"; echo 0 > "$LED/brightness"
+      fi ;;
     on)  echo none > "$LED/trigger"; cat "$LED/max_brightness" > "$LED/brightness" ;;
     off) echo none > "$LED/trigger"; echo 0 > "$LED/brightness" ;;
     *)   echo "unknown LED_MODE=$MODE" >&2; exit 1 ;;
   esac
-  # Nothing to keep running; the kernel does the blinking.
+  # Nothing left to do; the kernel does the blinking.
   trap 'echo none > "$LED/trigger"; echo 0 > "$LED/brightness"; exit 0' TERM INT
   while :; do sleep 3600 & wait $!; done
 fi
@@ -36,12 +44,21 @@ echo out > "$GPIO/direction"
 # Turn the LED off when the service stops.
 trap 'echo 0 > "$GPIO/value"; exit 0' TERM INT
 
+blink() {
+  while :; do
+    echo 1 > "$GPIO/value"; sleep 0.5
+    echo 0 > "$GPIO/value"; sleep 0.5
+  done
+}
+
 case "$MODE" in
-  blink)
-    while :; do
-      echo 1 > "$GPIO/value"; sleep 0.5
-      echo 0 > "$GPIO/value"; sleep 0.5
-    done ;;
+  boot)
+    blink &
+    if booted_ok; then
+      kill $!; echo 0 > "$GPIO/value"
+    fi
+    wait ;;
+  blink) blink ;;
   on)  echo 1 > "$GPIO/value"; while :; do sleep 3600 & wait $!; done ;;
   off) echo 0 > "$GPIO/value" ;;
   *)   echo "unknown LED_MODE=$MODE" >&2; exit 1 ;;

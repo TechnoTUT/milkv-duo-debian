@@ -91,7 +91,7 @@ USB_GADGET=${USB_GADGET}
 EOF
 
 cat > /etc/default/duo-led <<EOF
-# User LED (GPIO 440): blink, on or off
+# User LED (GPIO 440): boot, blink, on or off
 LED_MODE=${LED_MODE}
 EOF
 
